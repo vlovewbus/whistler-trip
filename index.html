@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Whistler Ski Trip Calculator</title>
+<meta property="og:title" content="Whistler Ski Trip">
+<meta property="og:image" content="https://vlovewbus.github.io/whistler-trip/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+// ===== TRIP SETTINGS: edit all trip figures here =====
+const CONFIG = {
+  currency: "USD",
+  airbnb: 2543.32,
+  car: 750, // Placeholder estimate for a standard/full-size SUV, including taxes and fees. Group total, split by person-nights.
+  gas: 75, // Estimated group total for about 450 km of driving. Split by person-nights.
+  foodPerDay: 60, // Per person per day, mix of groceries and eating out. Days = nights + 1. Not split.
+  exampleAirfare: 570, // Example round-trip airfare from Boston. Shown as a note only; not included in any total.
+  defaultNights: 7,
+  nights: ["Mon, Feb 15", "Tue, Feb 16", "Wed, Feb 17", "Thu, Feb 18", "Fri, Feb 19", "Sat, Feb 20", "Sun, Feb 21"],
+  existing: [
+    { name: "Shaun", start: 0, nights: 7 },
+    { name: "Chase", start: 0, nights: 7 },
+    { name: "Owen",  start: 0, nights: 7 },
+    { name: "Aidan", start: 4, nights: 3 }
+  ],
+  airbnbUrl: "https://www.airbnb.com/rooms/43532363",
+  searchUrl: "https://www.google.com/travel/flights/search?hl=en&curr=USD&tfs=EAIaHhIKMjAyNy0wMi0xNWoHCAESA0JPU3IHCAESA1lWUhoeEgoyMDI3LTAyLTIzagcIARIDWVZScgcIARIDQk9TQAFIAXABmAEB",
+  alternativeSearchUrl: "https://www.kayak.com/flights/BOS-YVR/2027-02-15/2027-02-23",
+  bags: {
+    outboundFirst: 45,
+    outboundSecond: 60,
+    weightLb: 50,
+    weightKg: 23
+  },
+  flights: [
+    { group: "Outbound", number: "AC 8603", depDate: "Mon, Feb 15, 2027", depTime: "5:30 AM ET", from: "Boston (BOS), Terminal B", arrDate: "Mon, Feb 15, 2027", arrTime: "6:55 AM ET", to: "Montréal (YUL)", url: "https://www.flightaware.com/live/flight/ACA8603" },
+    { group: "Outbound", number: "AC 303", depDate: "Mon, Feb 15, 2027", depTime: "8:45 AM ET", from: "Montréal (YUL)", arrDate: "Mon, Feb 15, 2027", arrTime: "12:20 PM PT", to: "Vancouver (YVR), Terminal M", url: "https://www.flightaware.com/live/flight/ACA303" },
+    { group: "Return", number: "AC 128", depDate: "Tue, Feb 23, 2027", depTime: "12:25 AM PT", from: "Vancouver (YVR)", arrDate: "Tue, Feb 23, 2027", arrTime: "6:52 AM ET", to: "Toronto (YYZ)", url: "https://www.flightaware.com/live/flight/ACA128", note: "Leaves just after midnight on Monday night, February 22. Head to the Vancouver airport on Monday evening. Aidan is also booked on this flight." },
+    { group: "Return", number: "AC 762", depDate: "Tue, Feb 23, 2027", depTime: "8:30 AM ET", from: "Toronto (YYZ)", arrDate: "Tue, Feb 23, 2027", arrTime: "10:12 AM ET", to: "Boston (BOS)", url: "https://www.flightaware.com/live/flight/ACA762", note: "Aidan is also booked on this flight." }
+  ]
+};
+// ===== END TRIP SETTINGS =====
+</script>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f3f6f5;color:#20313b;font:16px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,main,footer{max-width:430px;margin:auto}
+header{padding:16px 16px 8px}
+.eyebrow{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;color:#3d6b74}
+h1{font-size:26px;line-height:1.1;margin:2px 0 8px;color:#163d4a}
+.note{margin:0;font-size:14px;color:#546970}
+.now{margin:0 0 10px;font-size:14px;line-height:1.35;color:#20313b}
+.note a{color:#11647f;font-weight:650}
+main{padding:8px 12px 20px}
+section,details{background:#fff;border:1px solid #dce6e3;border-radius:14px;margin-bottom:10px}
+section{padding:14px}
+details{padding:0}
+summary{cursor:pointer;font-weight:650;color:#163d4a;padding:12px 14px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";float:right;color:#546970;font-weight:500}
+details[open] summary:after{content:"－"}
+.details-body{padding:0 14px 14px}
+h2{font-size:16px;margin:0 0 8px;color:#163d4a}
+p{margin:6px 0}
+.muted{color:#546970;font-size:13px}
+a{color:#11647f}
+label{display:block;font-size:13px;font-weight:650;margin-bottom:4px}
+input,select{width:100%;min-height:44px;border:1px solid #b8c9c7;border-radius:9px;padding:8px 10px;background:#fff;color:#20313b;font:inherit;font-size:16px}
+input:focus,select:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #78b4c2;outline-offset:1px}
+input[aria-invalid=true]{border-color:#b42318;background:#fff8f7}
+.fields{display:grid;grid-template-columns:1.3fr .9fr;gap:8px}
+.person{margin:0 0 10px}
+.person-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.person-head strong{font-size:14px}
+button{font:inherit;font-weight:650;min-height:40px;border-radius:9px;border:1px solid #163d4a;background:#fff;color:#163d4a;padding:8px 12px;cursor:pointer}
+button.remove{min-height:32px;border:0;background:transparent;color:#a83227;padding:0;font-size:13px}
+#add{width:100%;margin-top:2px}
+.share{margin-top:12px;padding-top:10px;border-top:1px solid #e0e9e6}
+.who{font-size:13px;color:#546970;margin:0}
+.big{font-size:40px;line-height:1.05;font-weight:750;color:#163d4a;margin:2px 0 8px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:15px}
+.notice{background:#fff5e4;border:1px solid #ecd3a8;border-radius:9px;padding:8px 10px;font-size:13px;margin:8px 0 0;color:#684717}
+.danger{background:#fdecea;border-color:#efbbb5;color:#92261c}
+.flight{border-top:1px solid #e0e9e6;padding:10px 0}
+.flight:first-child{border-top:0;padding-top:0}
+.flight a{font-weight:700}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;font-size:13px}
+.leg b{display:block;font-size:15px}
+.btn{display:block;text-align:center;min-height:42px;padding:10px 12px;border-radius:9px;background:#163d4a;color:#fff;text-decoration:none;font-weight:650;margin:8px 0}
+.btn.secondary{background:#fff;color:#163d4a;border:1px solid #163d4a}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{text-align:right;padding:6px 2px;border-bottom:1px solid #e0e9e6}
+th:first-child,td:first-child{text-align:left}
+th{color:#4e646b;font-size:12px}
+.save{color:#217052;font-weight:650}
+footer{padding:0 16px 20px;color:#546970;font-size:12px;text-align:center}
+@media(min-width:640px){header,main,footer{max-width:520px}header{padding-top:24px}}
+</style>
+</head>
+<body>
+<header>
+<div class="eyebrow">Whistler · Feb 15–23, 2027</div>
+<h1>Whistler Ski Trip</h1>
+</header>
+<main>
+<section id="calculator">
+<p class="now"><span id="nowSummary"></span> This does not include <a href="#flights" id="flightNoteLink">airfare</a> (for example, I paid about <span id="exampleAirfare"></span> round trip from Boston). See the link below to the flights we are on.</p>
+<div id="visitors"></div>
+<button type="button" id="add">+ Add another person</button>
+<div id="error" class="notice danger" hidden></div>
+<div id="results" class="share" aria-live="polite">
+<p class="who" id="who"></p>
+<div class="big" id="bigTotal"></div>
+<div id="breakdown"></div>
+</div>
+</section>
+
+<details id="estimates">
+<summary>Edit estimates</summary>
+<div class="details-body">
+<p class="muted">Airbnb is $2,543.32. Car, gas, and food are estimates.</p>
+<label for="car">Rental car, group total (USD)</label>
+<input id="car" type="number" min="0" step="0.01" inputmode="decimal">
+<p class="muted">SUV estimate, with taxes and fees.</p>
+<label for="gas">Gas, group total (USD)</label>
+<input id="gas" type="number" min="0" step="0.01" inputmode="decimal">
+<p class="muted">About 450 km of driving.</p>
+<label for="food">Food, per person per day (USD)</label>
+<input id="food" type="number" min="0" step="0.01" inputmode="decimal">
+<p class="muted">Days = nights + 1.</p>
+</div>
+</details>
+
+<details id="flights">
+<summary>Flights we're on</summary>
+<div class="details-body">
+<p class="muted">Shaun and Chase are booked on these flights. Aidan is also on AC 128 and AC 762. His outbound flight is not known yet.</p>
+<div id="flightList"></div>
+<a class="btn" id="searchLink" target="_blank" rel="noopener noreferrer">Search Boston–Vancouver flights</a>
+<a class="btn secondary" id="kayakLink" target="_blank" rel="noopener noreferrer">Compare dates on KAYAK</a>
+<p class="muted" id="bagFees"></p>
+</div>
+</details>
+
+<details id="more">
+<summary>More trip details</summary>
+<div class="details-body">
+<p><strong>Now, full week:</strong> <span id="nowWeek"></span> per person</p>
+<p class="muted" id="existingList"></p>
+<table>
+<thead><tr><th>Traveler</th><th>Now</th><th>With you</th></tr></thead>
+<tbody id="changes"></tbody>
+</table>
+<p class="muted">Airbnb, car, and gas are split by nights stayed. Amounts are shown in whole dollars.</p>
+<p><strong>Whistler Benchlands Townhome</strong><br>Check-in Mon, Feb 15 after 3:00 PM PT<br>Check-out Mon, Feb 22 by 9:00 AM PT</p>
+<a class="btn secondary" id="airbnbLink" href="https://www.airbnb.com/rooms/43532363" target="_blank" rel="noopener noreferrer">View the Airbnb listing</a>
+<p class="muted">Also budget for lift tickets, rentals, parking, bags, and insurance.</p>
+</div>
+</details>
+</main>
+<footer>Estimates only. Nothing is saved or reserved.</footer>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat("en-US",{style:"currency",currency:CONFIG.currency});
+const money = c => fmt.format(c/100);
+const cents = n => Math.round(Number(n)*100);
+const esc = s => String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+let nextId=1;
+let state=[];
+
+function nightOptions(start, count){
+  let out="";
+  for(let s=0;s<=CONFIG.nights.length-count;s++){
+    const label=count===CONFIG.nights.length?"Full stay":"From "+CONFIG.nights[s];
+    out+='<option value="'+s+'" '+(s===start?'selected':'')+'>'+esc(label)+'</option>';
+  }
+  return out;
+}
+function addVisitor(){
+  state.push({id:nextId++,name:"",nights:String(CONFIG.defaultNights),start:0});
+  renderVisitors();
+  calculate();
+}
+function readVisitors(){
+  document.querySelectorAll(".person").forEach((el,i)=>{
+    const p=state[i];
+    p.name=el.querySelector(".v-name").value;
+    p.nights=el.querySelector(".v-nights").value;
+    const start=el.querySelector(".v-start");
+    p.start=start?Number(start.value):0;
+  });
+}
+function renderVisitors(){
+  $("visitors").innerHTML=state.map((p,i)=>{
+    const n=Number(p.nights);
+    const opts=Array.from({length:CONFIG.nights.length+1},(_,k)=>'<option value="'+k+'" '+(String(k)===p.nights?'selected':'')+'>'+k+' night'+(k===1?'':'s')+'</option>').join("");
+    return '<div class="person"><div class="person-head"><strong>'+(state.length===1?'You':'Person '+(i+1))+'</strong>'+
+      (state.length>1?'<button class="remove" type="button" data-remove="'+i+'">Remove</button>':'')+'</div>'+
+      '<div class="fields">'+
+      '<div><label for="name-'+p.id+'">First name</label><input class="v-name" id="name-'+p.id+'" maxlength="30" autocomplete="off" placeholder="Your first name" value="'+esc(p.name)+'"></div>'+
+      '<div><label for="nights-'+p.id+'">Nights</label><select class="v-nights" id="nights-'+p.id+'">'+opts+'</select></div>'+
+      '</div>'+
+      (n===0||n===CONFIG.nights.length?'':'<div style="margin-top:8px"><label for="start-'+p.id+'">First night</label><select class="v-start" id="start-'+p.id+'">'+nightOptions(p.start,n)+'</select></div>')+
+      '</div>';
+  }).join("");
+}
+function amount(value, optional){
+  if(value==="" || value===null || value===undefined) return {blank:true,value:0,valid:!!optional};
+  const n=Number(value);
+  return {blank:false,value:Number.isFinite(n)?cents(n):0,valid:Number.isFinite(n)&&n>=0};
+}
+function allocate(total, people){
+  const weights=people.map(p=>p.nights);
+  const sum=weights.reduce((a,b)=>a+b,0);
+  if(!sum) return people.map(()=>0);
+  const raw=weights.map(w=>total*w/sum);
+  const out=raw.map(v=>Math.floor(v+1e-7));
+  let left=total-out.reduce((a,b)=>a+b,0);
+  const order=raw.map((v,i)=>({i,f:v-Math.floor(v+1e-7)})).sort((a,b)=> (Math.abs(b.f-a.f)>1e-7?b.f-a.f:a.i-b.i));
+  let k=0;
+  while(left>0){
+    const idx=order[k%order.length].i;
+    if(people[idx].nights>0){out[idx]++;left--;}
+    k++;
+  }
+  return out;
+}
+function foodDays(nights){ return nights>0?nights+1:0; }
+function costs(people,car,gas,foodPerDay){
+  const lodging=allocate(cents(CONFIG.airbnb),people);
+  const vehicle=allocate(car,people);
+  const fuel=allocate(gas,people);
+  return people.map((p,i)=>{
+    const days=foodDays(p.nights);
+    const food=days*foodPerDay;
+    return {...p,lodging:lodging[i],car:vehicle[i],gas:fuel[i],food,days,total:lodging[i]+vehicle[i]+fuel[i]+food};
+  });
+}
+function estimateAmount(input, fallback){
+  const parsed=amount(input.value,true);
+  if(!parsed.valid || input.validity.badInput) return {ok:false,value:0};
+  return {ok:true,value:parsed.blank?cents(fallback):parsed.value};
+}
+function mark(el,valid){ if(valid)el.removeAttribute("aria-invalid");else el.setAttribute("aria-invalid","true"); return valid; }
+function aboutMoney(c){ return "$"+Math.round(c/100).toLocaleString("en-US"); }
+function whole(c){ return Math.round(c/100); }
+function wholeMoney(c){ return "$"+whole(c).toLocaleString("en-US"); }
+function roundedLines(p){
+  const rows=[
+    {label:"Airbnb", cents:p.lodging},
+    {label:"Car", cents:p.car},
+    {label:"Gas", cents:p.gas},
+    {label:"Food", cents:p.food}
+  ].map((row,i)=>{
+    const dollars=row.cents/100;
+    return {...row, i, dollars:Math.floor(dollars), rem:dollars-Math.floor(dollars)};
+  });
+  let left=whole(p.total)-rows.reduce((s,row)=>s+row.dollars,0);
+  const order=rows.slice().sort((a,b)=> (Math.abs(b.rem-a.rem)>1e-9?b.rem-a.rem:a.i-b.i));
+  let k=0;
+  while(left>0 && order.length){
+    order[k%order.length].dollars++;
+    left--;
+    k++;
+  }
+  while(left<0 && order.length){
+    const row=order[order.length-1-(k%order.length)];
+    if(row.dollars>0){row.dollars--; left++;}
+    k++;
+  }
+  return rows;
+}
+function stayLabel(p){
+  if(p.nights===CONFIG.nights.length) return "the full week";
+  if(p.start+p.nights===CONFIG.nights.length) return "the last "+p.nights+" night"+(p.nights===1?"":"s");
+  return p.nights+" night"+(p.nights===1?"":"s");
+}
+function nowSummary(before){
+  const n=CONFIG.existing.length;
+  const order=[], counts={};
+  CONFIG.existing.forEach(p=>{
+    const label=stayLabel(p);
+    if(!counts[label]){counts[label]=0;order.push(label);}
+    counts[label]++;
+  });
+  const parts=order.map(label=>counts[label]+" for "+label);
+  const week=before.find(p=>p.nights===CONFIG.nights.length);
+  return n+" "+(n===1?"person":"people")+" going now ("+parts.join(", ")+")"+(week?" — about "+aboutMoney(week.total)+" each for the full week.":".");
+}
+function lines(p){
+  return roundedLines(p).map(row=>'<div class="line"><span>'+row.label+'</span><span>$'+row.dollars.toLocaleString("en-US")+'</span></div>').join("");
+}
+
+function calculate(){
+  readVisitors();
+  let errors=[];
+  const carEst=estimateAmount($("car"),CONFIG.car);
+  const gasEst=estimateAmount($("gas"),CONFIG.gas);
+  const foodEst=estimateAmount($("food"),CONFIG.foodPerDay);
+  if(!mark($("car"),carEst.ok)) errors.push("Enter a valid rental car estimate.");
+  if(!mark($("gas"),gasEst.ok)) errors.push("Enter a valid gas estimate.");
+  if(!mark($("food"),foodEst.ok)) errors.push("Enter a valid food estimate.");
+  const car=carEst.value, gas=gasEst.value, foodPerDay=foodEst.value;
+  $("error").hidden=errors.length===0;
+  $("error").textContent=errors.join(" ");
+  $("results").hidden=errors.length>0;
+  if(errors.length)return;
+
+  const visitors=state.map((p,i)=>({
+    name:p.name.trim()||(i===0?"You":"Person "+(i+1)),
+    nights:Number(p.nights),
+    start:Number.isFinite(Number(p.start))?Number(p.start):0
+  }));
+  const existing=CONFIG.existing.map(p=>({...p}));
+  const before=costs(existing,car,gas,foodPerDay);
+  const all=costs(existing.concat(visitors),car,gas,foodPerDay);
+  const after=all.slice(0,existing.length);
+  const added=all.slice(existing.length);
+  const primary=added[0];
+
+  $("nowSummary").textContent=nowSummary(before);
+  $("who").textContent="Cost per person if you join · "+primary.nights+" night"+(primary.nights===1?"":"s");
+  $("bigTotal").textContent=wholeMoney(primary.total);
+  $("breakdown").innerHTML=lines(primary)+(added.length>1?'<div style="margin-top:8px">'+added.map(p=>'<div class="line"><span>'+esc(p.name)+' · '+p.nights+' night'+(p.nights===1?'':'s')+'</span><span>'+wholeMoney(p.total)+'</span></div>').join("")+'</div>':'');
+
+  const week=before.find(p=>p.nights===CONFIG.defaultNights);
+  $("nowWeek").textContent=week?wholeMoney(week.total):"—";
+  $("existingList").textContent=CONFIG.existing.map(p=>p.name+" · "+p.nights+" nights").join(" · ");
+  $("changes").innerHTML=after.map((p,i)=>'<tr><td>'+esc(p.name)+'</td><td>'+wholeMoney(before[i].total)+'</td><td>'+wholeMoney(p.total)+'</td></tr>').join("");
+}
+
+$("exampleAirfare").textContent="$"+Math.round(CONFIG.exampleAirfare).toLocaleString("en-US");
+$("car").value=String(CONFIG.car);
+$("gas").value=String(CONFIG.gas);
+$("food").value=String(CONFIG.foodPerDay);
+$("searchLink").href=CONFIG.searchUrl;
+$("kayakLink").href=CONFIG.alternativeSearchUrl;
+$("airbnbLink").href=CONFIG.airbnbUrl;
+$("bagFees").textContent="Economy Basic: personal item only. Checked bags about "+money(cents(CONFIG.bags.outboundFirst))+" then "+money(cents(CONFIG.bags.outboundSecond))+", up to "+CONFIG.bags.weightLb+" lb.";
+
+let group="";
+$("flightList").innerHTML=CONFIG.flights.map(f=>{
+  let heading="";
+  if(f.group!==group){group=f.group;heading='<p class="muted" style="margin-top:10px"><strong>'+esc(group)+'</strong></p>';}
+  return heading+'<div class="flight"><a href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">Air Canada '+esc(f.number)+'</a>'+
+    '<div class="leg"><div><b>'+esc(f.depTime)+'</b>'+esc(f.depDate)+'<br>'+esc(f.from)+'</div>'+
+    '<div><b>'+esc(f.arrTime)+'</b>'+esc(f.arrDate)+'<br>'+esc(f.to)+'</div></div>'+
+    (f.note?'<p class="muted">'+esc(f.note)+'</p>':'')+'</div>';
+}).join("");
+
+$("flightNoteLink").addEventListener("click",e=>{
+  e.preventDefault();
+  $("flights").open=true;
+  $("flights").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("add").addEventListener("click",()=>{readVisitors();addVisitor();});
+$("visitors").addEventListener("click",e=>{
+  const b=e.target.closest("[data-remove]");
+  if(!b)return;
+  readVisitors();state.splice(Number(b.dataset.remove),1);renderVisitors();calculate();
+});
+$("visitors").addEventListener("input",e=>{if(e.target.tagName==="INPUT")calculate();});
+$("visitors").addEventListener("change",e=>{
+  if(e.target.tagName!=="SELECT")return;
+  readVisitors();
+  const i=Array.from(document.querySelectorAll(".person")).indexOf(e.target.closest(".person"));
+  const p=state[i];
+  if(e.target.classList.contains("v-nights"))p.start=0;
+  const id=e.target.id;
+  renderVisitors();calculate();
+  const again=$(id);if(again)again.focus();
+});
+$("car").addEventListener("input",calculate);
+$("gas").addEventListener("input",calculate);
+$("food").addEventListener("input",calculate);
+addVisitor();
+})();
+</script>
+</body>
+</html>
